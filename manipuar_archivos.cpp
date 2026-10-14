@@ -114,7 +114,7 @@ void Manipular_Archivos::deStringAQJSonbject(QJsonObject* objeto,const QString l
             objeto->insert("finCarga",columnas.value(5).trimmed());
             objeto->insert("carga",columnas.value(6).trimmed().toDouble());
             objeto->insert("diferenciaDescarga",columnas.value(7).trimmed().toDouble());
-            objeto->insert("difernciaCarga",columnas.value(8).trimmed().toDouble());
+            objeto->insert("diferenciaCarga",columnas.value(8).trimmed().toDouble());
             objeto->insert("idBateria",columnas.value(9).trimmed().toInt());
             break;
         }
