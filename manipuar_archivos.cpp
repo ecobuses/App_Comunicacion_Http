@@ -40,7 +40,10 @@ bool Manipular_Archivos::guardarDatoExcel(QJsonObject* objeto, int t){
     // Me sirve para separa los campos.
     QString sep = ",";
     if(archivo.size() == 0){
+<<<<<<< HEAD
         salida << "sep=,\n";
+=======
+>>>>>>> 92b41592fd92899806594f8106f3867fe237cee1
         escribirCabeceras(&salida,cabeceras);
     }
     escribirExcel(&salida,objeto,t);
@@ -87,7 +90,6 @@ QJsonObject Manipular_Archivos::leerDatoExcel(int t){
     QString sep = ",";
     QTextStream salida(&archivo);
     determinarCabeceras(&cabeceras,t);
-    salida << "sep=,\n";
     escribirCabeceras(&salida,cabeceras);
     salida<<restoDelArchivo;
     archivo.close();
@@ -170,7 +172,7 @@ void Manipular_Archivos::escribirExcel(QTextStream *salida,QJsonObject *objeto, 
         }
         case 1:{
             if(!objeto->isEmpty() && objeto->value("descarga").toVariant().toString() !=""){
-                *salida<<objeto->value("fechaEntrada").toVariant().toString()<<sep;
+                *salida<<objeto->value("fecha").toVariant().toString()<<sep;
                 *salida<<objeto->value("inicioDescarga").toVariant().toString()<<sep;
                 *salida<<objeto->value("finDescarga").toVariant().toString()<<sep;
                 *salida<<objeto->value("descarga").toVariant().toString()<<sep;
