@@ -38,6 +38,8 @@ private:
    const QString pathExcelDescargaCarga = "/home/pi/App_Comunicacion_Http/archivos_configuracion/ciclo_descarga_carga.csv";
    // Variable con la ruta del excel con las entradas de gps
    const QString pathExcelGps = "/home/pi/App_Comunicacion_Http/archivos_configuracion/gps.csv";
+   //Variable con la ruta del excel con las entradas de carga-distancia
+    const QString pathExcelCargaDistancia = "/home/pi/App_Comunicacion_Http/archivos_configuracion/carga_distancia.csv";
    //Cabeceras del excell telemetria
    const QStringList cabecerasTelemetria = {"Fecha","Carga","Corriente","Tensión","Temperatura","idBateria"};
    //Cabeceras del excell descarga/carga
@@ -55,6 +57,8 @@ private:
    const QStringList cabecerasGps = {"Fecha","Latitud","Longitud","Velocidad","Sentido","idBateria"};
    //Claves del objeto telemetria -> Implementación futura
    const QStringList clavesTelemetria = {"fecha","carga","corriente","voltaje","voltaje","temperatura","idBateria"};
+   //Cabeceras del excel carga-descarga
+   const QStringList cabecerasCargaDistancia = {"Fecha","Distancia_recorrida","Carga","Bateria_Id"};
    //--------------------------------------------------------------------------------------------------------------//
 };
 

@@ -4,9 +4,14 @@
 hilo::hilo() {
 }
 void hilo::run(){
+    //Recibe las comunicaciones de telemetría
     server = new Servidor();
+    //Recibe las comunicaciones de carga / descarga.
     servidor2 = new Servidor();
+    //Recibe las comunicaciones de Gps.
     servidor3 = new Servidor();
+    //Recibe los datos de carga vs distancia.
+    servidor4 = new Servidor();
     idBateria = mp.leerIdArchivo();
     if(!server->iniciar("telemetria")){
         qDebug()<<"No hay conexión para telemetria";
@@ -26,6 +31,9 @@ void hilo::run(){
     connect(servidor3, &Servidor::datosRecibidos, this, [=](){
         this->procesarTramas(servidor3,"/gps",2);
     });
+    connect(servidor4, &Servidor::datosRecibidos, this, [=](){
+        this->procesarTramas(servidor4,"/distancia_carga",3);
+    });
     exec();
 }
 void hilo::enviarDatosDelExcel(util* u,Manipular_Archivos* mp,int t,QString url){
@@ -37,18 +45,22 @@ void hilo::enviarDatosDelExcel(util* u,Manipular_Archivos* mp,int t,QString url)
 
         qDebug()<<"Que tiene el objeto antes de enviarlo "<<obj["idBateria"];
         switch(t){
-        case 0:{
-            aEnviar=u->armarQJsonArrayTelemetria(&obj);
-            break;
-        }
-        case 1:{
-            aEnviar.append(obj);
-            break;
-        }
-        case 2:{
-            aEnviar.append(obj);
-            break;
-        }
+            case 0:{
+                aEnviar=u->armarQJsonArrayTelemetria(&obj);
+                break;
+            }
+            case 1:{
+                aEnviar.append(obj);
+                break;
+            }
+            case 2:{
+                aEnviar.append(obj);
+                break;
+            }
+            case 3:{
+                aEnviar.append(obj);
+                break;
+            }
         }
         //Qué pasa si el ID guardado por alguna razón está desactualizado?
         if(t==0){
@@ -86,19 +98,19 @@ void hilo::procesarTramas(Servidor *servidor,const QString endUrl, int t){
         bool hayInternet = variableUtil.determinarConexionAInternet();
         //Determino si tengo conexión a internet.
         //Envío datos del Excel si hay
-        servidorAlive = variableUtil.postHttp(jsonArray,QString(this->ulrServidor+"/util/isAlive"),t) == 1? true:false;
+        servidorAlive = variableUtil.postHttp(jsonArray,QString(this->urlServidor+"/util/isAlive"),t) == 1? true:false;
         if(hayInternet && servidorAlive){
             //Tengo que poder determinar si el servidor esta vivo
             qDebug()<<"Que recibio servidorAlive" << servidorAlive;
             qDebug()<<"Esta vivo";
-            QString url = this->ulrServidor+endUrl;
+            QString url = this->urlServidor+endUrl;
             switch(t){
                 case 0:{
                     //Telemetria
                     QString path = "/home/pi/App_Comunicacion_Http/archivos_configuracion/telemetrias.csv";
                     this->enviarDatosDelExcel(&variableUtil,&mp,t,url);
                     jsonArray = variableUtil.armarQJsonArrayTelemetria(&datos);
-                    respuesta = variableUtil.postHttp(jsonArray,QString(this->ulrServidor+endUrl),t);
+                    respuesta = variableUtil.postHttp(jsonArray,QString(this->urlServidor+endUrl),t);
                     validacionDeId(&respuesta,&idBateria);
                     break;
                 }
@@ -108,7 +120,7 @@ void hilo::procesarTramas(Servidor *servidor,const QString endUrl, int t){
                     enviarDatosDelExcel(&variableUtil,&mp,t,url);
                     datos["fechaEntrada"] = variableUtil.fechaActual();
                     jsonArray.append(datos);
-                    variableUtil.postHttp(jsonArray,QString(this->ulrServidor+endUrl),t);
+                    variableUtil.postHttp(jsonArray,QString(this->urlServidor+endUrl),t);
                     break;
                 }
                 case 2:{
@@ -116,7 +128,14 @@ void hilo::procesarTramas(Servidor *servidor,const QString endUrl, int t){
                     QString path = "/home/pi/App_Comunicacion_Http/archivos_configuracion/gps.csv";
                     enviarDatosDelExcel(&variableUtil,&mp,t,url);
                     jsonArray.append(datos);
-                    variableUtil.postHttp(jsonArray,QString(this->ulrServidor+endUrl),t);
+                    variableUtil.postHttp(jsonArray,QString(this->urlServidor+endUrl),t);
+                    break;
+                }
+                case 3: {
+                    QString path = "/home/pi/App_Comunicacion_Http/archivos_configuracion/carga_distancia.csv";
+                    enviarDatosDelExcel(&variableUtil,&mp,t,url);
+                    jsonArray.append(datos);
+                    variableUtil.postHttp(jsonArray,QString(this->urlServidor+endUrl),t);
                     break;
                 }
             }

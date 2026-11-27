@@ -33,6 +33,8 @@ private:
     Servidor *servidor2{nullptr};
     //Este servidor recibe los datos del Gps.
     Servidor *servidor3{nullptr};
+    //Este servidor recibe los datos de distancia - carga
+    Servidor *servidor4{nullptr};
 protected:
     void run();
 };

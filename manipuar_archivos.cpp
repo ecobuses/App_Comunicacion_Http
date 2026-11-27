@@ -40,10 +40,6 @@ bool Manipular_Archivos::guardarDatoExcel(QJsonObject* objeto, int t){
     // Me sirve para separa los campos.
     QString sep = ",";
     if(archivo.size() == 0){
-<<<<<<< HEAD
-        salida << "sep=,\n";
-=======
->>>>>>> 92b41592fd92899806594f8106f3867fe237cee1
         escribirCabeceras(&salida,cabeceras);
     }
     escribirExcel(&salida,objeto,t);
@@ -132,6 +128,14 @@ void Manipular_Archivos::deStringAQJSonbject(QJsonObject* objeto,const QString l
             objeto->insert("idBateria",columnas.value(5).trimmed().toInt());
             break;
         }
+        case 3:{
+            QStringList columnas = linea.split(",");
+            objeto->insert("fecha",columnas.value(0).trimmed());
+            objeto->insert("distancia_recorrida",columnas.value(1).trimmed().toDouble());
+            objeto->insert("carga_consumida",columnas.value(2).trimmed().toDouble());
+            objeto->insert("idBateria",columnas.value(3).trimmed().toInt());
+            break;
+        }
     }
 }
 void Manipular_Archivos::escribirCabeceras(QTextStream *stream,QStringList cabeceras){
@@ -140,18 +144,22 @@ void Manipular_Archivos::escribirCabeceras(QTextStream *stream,QStringList cabec
 
 void Manipular_Archivos::determinarCabeceras(QStringList *cabeceras,int t){
     switch(t){
-    case 0:{
-        *cabeceras = cabecerasTelemetria;
-        break;
-    }
-    case 1: {
-        *cabeceras = cabecerasDescargaCarga;
-        break;
-    }
-    case 2: {
-        *cabeceras = cabecerasGps;
-        break;
-    }
+        case 0:{
+            *cabeceras = cabecerasTelemetria;
+            break;
+        }
+        case 1: {
+            *cabeceras = cabecerasDescargaCarga;
+            break;
+        }
+        case 2: {
+            *cabeceras = cabecerasGps;
+            break;
+        }
+        case 3:{
+            *cabeceras = cabecerasCargaDistancia;
+            break;
+        }
     }
 }
 void Manipular_Archivos::escribirExcel(QTextStream *salida,QJsonObject *objeto, int t){
@@ -196,21 +204,34 @@ void Manipular_Archivos::escribirExcel(QTextStream *salida,QJsonObject *objeto, 
             }
             break;
         }
+        case 3:{
+            if(!objeto->isEmpty() && objeto->value("carga_consumida").toVariant().toString() !=""){
+                *salida<<objeto->value("fecha").toVariant().toString()<<sep;
+                *salida<<objeto->value("carga_consumida").toVariant().toString()<<sep;
+                *salida<<objeto->value("distancia_recorrida").toVariant().toString()<<sep;
+                *salida<<objeto->value("idBateria").toVariant().toString()<<"/n";
+            }
+            break;
+        }
     }
 }
 void Manipular_Archivos::determinarPath(int t, QString *path){
     switch(t){
-    case 0:{
-        *path =pathExcelTelemetria;
-        break;
-    }
-    case 1:{
-       *path=pathExcelDescargaCarga;
-        break;
-    }
-    case 2:{
-        *path=pathExcelGps;
-        break;
-    }
+        case 0:{
+            *path =pathExcelTelemetria;
+            break;
+        }
+        case 1:{
+           *path=pathExcelDescargaCarga;
+            break;
+        }
+        case 2:{
+            *path=pathExcelGps;
+            break;
+        }
+        case 3:{
+            *path=pathExcelCargaDistancia;
+            break;
+        }
     }
 }
