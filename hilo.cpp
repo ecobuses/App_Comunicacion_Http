@@ -70,6 +70,7 @@ void hilo::enviarDatosDelExcel(util* u,Manipular_Archivos* mp,int t,QString url)
             u->postHttp(aEnviar,url,t);
         }
         obj = mp->leerDatoExcel(t);
+        qDebug()<<"Estoy enviado datos guardados en el excel";
     }
 }
 void hilo::validacionDeId(int* respuesta, int* idBateria){
@@ -145,6 +146,7 @@ void hilo::procesarTramas(Servidor *servidor,const QString endUrl, int t){
             qDebug()<<"Se guardo la entrada que llego en el momento";
             //Se ingresaron correctamente los datos.
         }
+        qDebug()<<"Se estan procesando tramas que llegan";
         //Surgio un error al enviar la petición HTTP, es decir no se enviaron los datos al servidor.
         //En este caso también tendría que guardar los datos, y luego intentar volver a enviarlos.
         //solo quiero que intente enviar información si tiene internet
