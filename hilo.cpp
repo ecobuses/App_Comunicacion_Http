@@ -80,7 +80,7 @@ void hilo::procesarTramas(Servidor *servidor,const QString &endUrl, int t){
     encolarYProcesar(jsonArray,urlCompleta,t,datos);
 }
 void hilo::encolarSiguienteExcel(int t, const QString &url){
-    QJsonObject obj = mp.peekDatosExcel();
+    QJsonObject obj = mp.peekDatosExcel(t);
     if(obj.isEmpty()){
         return;
     }
@@ -116,7 +116,7 @@ void hilo::encolarYProcesar(const QJsonArray &jsonArray, const QString &url, int
             if(veniaDeExcel){
                 mp.eliminarPrimeraLineaExcel(actual.tipo);
 
-                QJsonObject siguiente = mp.peekDatoExcel(actual.tipo);
+                QJsonObject siguiente = mp.peekDatosExcel(actual.tipo);
                 if(!siguiente.isEmpty()){
                     if(idBateria>0){
                         siguiente["idBateria"]=idBateria;
