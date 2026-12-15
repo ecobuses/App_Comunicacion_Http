@@ -92,8 +92,7 @@ void hilo::procesarTramas(Servidor *servidor,const QString endUrl, int t){
     datos["idBateria"] = idBateria;
     datos["fecha"] = variableUtil.fechaActual();
     //No quiero que me mande datos vacios.
-    if(!datos.isEmpty()
-        ){
+    if(!datos.isEmpty()){
         int respuesta=-1;
         //Determino si hay internet
         bool hayInternet = variableUtil.determinarConexionAInternet();

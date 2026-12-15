@@ -4,19 +4,15 @@ util::util() {
 
 }
 int util::postHttp(QJsonArray &json,QString url,int t){
-
-
     // create custom temporary event loop on stack
     QEventLoop eventLoop;
-
     // "quit()" the event-loop, when the network request "finished()"
-    QNetworkAccessManager mgr;
-    QObject::connect(&mgr, SIGNAL(finished(QNetworkReply*)), &eventLoop, SLOT(quit()));
-
     // the HTTP request
     QUrl urlq(url);
     QNetworkRequest req(urlq);
     QNetworkReply *reply;
+    QObject::connect(&mgr, SIGNAL(finished(QNetworkReply*)), &eventLoop, SLOT(quit()));
+
     switch(t){
     case 0:{
             req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
