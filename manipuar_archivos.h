@@ -7,6 +7,8 @@
 #include <QJsonObject>
 #include <QJsonArray>
 #include <QDebug>
+#include <QMutexLocker>
+#include <QMutex>
 class Manipular_Archivos
 {
 public:
@@ -22,6 +24,8 @@ public:
     QJsonObject leerDatoExcel(int t);
     void determinarCabeceras(QStringList *cabeceras,int t);
     void determinarPath(int, QString*);
+    QJsonObject peekDatosExcel(int t);
+    bool eliminarPrimeraLineaExcel(int t);
     //---------------------------------------------------------------//
 private:
     //------------------------------------------------- Funciones ----------------------------------------------//
@@ -59,6 +63,7 @@ private:
    const QStringList clavesTelemetria = {"fecha","carga","corriente","voltaje","voltaje","temperatura","idBateria"};
    //Cabeceras del excel carga-descarga
    const QStringList cabecerasCargaDistancia = {"Fecha","Distancia_recorrida","Carga","Bateria_Id"};
+   QMutex m_mutexArchivo;
    //--------------------------------------------------------------------------------------------------------------//
 };
 

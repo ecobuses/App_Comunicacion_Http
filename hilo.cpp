@@ -36,43 +36,7 @@ void hilo::run(){
     });
     exec();
 }
-void hilo::enviarDatosDelExcel(util* u,Manipular_Archivos* mp,int t,QString url){
-    QJsonObject obj;
-    QJsonArray aEnviar;
-    obj = mp->leerDatoExcel(t);
-    int respuesta=0;
-    while(!obj.isEmpty()){
 
-        qDebug()<<"Que tiene el objeto antes de enviarlo "<<obj["idBateria"];
-        switch(t){
-            case 0:{
-                aEnviar=u->armarQJsonArrayTelemetria(&obj);
-                break;
-            }
-            case 1:{
-                aEnviar.append(obj);
-                break;
-            }
-            case 2:{
-                aEnviar.append(obj);
-                break;
-            }
-            case 3:{
-                aEnviar.append(obj);
-                break;
-            }
-        }
-        //Qué pasa si el ID guardado por alguna razón está desactualizado?
-        if(t==0){
-            respuesta = u->postHttp(aEnviar,url,t);
-            validacionDeId(&respuesta,&idBateria);
-        }else{
-            u->postHttp(aEnviar,url,t);
-        }
-        obj = mp->leerDatoExcel(t);
-        qDebug()<<"Estoy enviado datos guardados en el excel";
-    }
-}
 void hilo::validacionDeId(int* respuesta, int* idBateria){
     //La respuesta tiene que ser mayor que 0 para que sea un transporte válido.
     if(*respuesta > 0){
@@ -84,78 +48,96 @@ void hilo::validacionDeId(int* respuesta, int* idBateria){
     }
 }
 //Recibo los datos de telemtria.
-void hilo::procesarTramas(Servidor *servidor,const QString endUrl, int t){
-    qDebug()<<"El id es "<<idBateria;
-    QJsonArray jsonArray;
+void hilo::procesarTramas(Servidor *servidor,const QString &endUrl, int t){
     QJsonObject datos = servidor->getDatos();
-    //Guarda todos los valores
+    //Chequeo que lleguen los datos.
+    if(datos.isEmpty()){
+        qDebug() <<"Recibí datos nulos, comunicación tipo " << t;
+        return;
+    }
     datos["idBateria"] = idBateria;
-    datos["fecha"] = variableUtil.fechaActual();
-    //No quiero que me mande datos vacios.
-    if(!datos.isEmpty()){
-        int respuesta=-1;
-        //Determino si hay internet
-        bool hayInternet = variableUtil.determinarConexionAInternet();
-        //Determino si tengo conexión a internet.
-        //Envío datos del Excel si hay
-        servidorAlive = variableUtil.postHttp(jsonArray,QString(this->urlServidor+"/util/isAlive"),t) == 1? true:false;
-        if(hayInternet && servidorAlive){
-            //Tengo que poder determinar si el servidor esta vivo
-            qDebug()<<"Que recibio servidorAlive" << servidorAlive;
-            qDebug()<<"Esta vivo";
-            QString url = this->urlServidor+endUrl;
-            switch(t){
-                case 0:{
-                    //Telemetria
-                    QString path = "/home/pi/App_Comunicacion_Http/archivos_configuracion/telemetrias.csv";
-                    this->enviarDatosDelExcel(&variableUtil,&mp,t,url);
-                    jsonArray = variableUtil.armarQJsonArrayTelemetria(&datos);
-                    respuesta = variableUtil.postHttp(jsonArray,QString(this->urlServidor+endUrl),t);
-                    validacionDeId(&respuesta,&idBateria);
-                    break;
-                }
-                case 1:{
-                    //Ciclos de carga
-                    QString path = "/home/pi/App_Comunicacion_Http/archivos_configuracion/ciclo_carga_descarga.csv";
-                    enviarDatosDelExcel(&variableUtil,&mp,t,url);
-                    datos["fechaEntrada"] = variableUtil.fechaActual();
-                    jsonArray.append(datos);
-                    variableUtil.postHttp(jsonArray,QString(this->urlServidor+endUrl),t);
-                    break;
-                }
-                case 2:{
-                    //Gps
-                    QString path = "/home/pi/App_Comunicacion_Http/archivos_configuracion/gps.csv";
-                    enviarDatosDelExcel(&variableUtil,&mp,t,url);
-                    jsonArray.append(datos);
-                    variableUtil.postHttp(jsonArray,QString(this->urlServidor+endUrl),t);
-                    break;
-                }
-                case 3: {
-                    QString path = "/home/pi/App_Comunicacion_Http/archivos_configuracion/carga_distancia.csv";
-                    enviarDatosDelExcel(&variableUtil,&mp,t,url);
-                    jsonArray.append(datos);
-                    variableUtil.postHttp(jsonArray,QString(this->urlServidor+endUrl),t);
-                    break;
+    if(t==1){
+        datos["fechaEntrada"] = variableUtil.fechaActual();
+    }else{
+        datos["fecha"] =variableUtil.fechaActual();
+    }
+    if(!variableUtil.determinarConexionAInternet()){
+        if(idBateria>0){
+            mp.guardarDatoExcel(&datos,t);
+            qDebug()<<"Sin internet: guardo en Excel tipo"<<t;
+        }
+        return;
+    }
+    QString urlCompleta = this->urlServidor+endUrl;
+
+    encolarSiguienteExcel(t,urlCompleta);
+    QJsonArray jsonArray;
+    if(t==0){
+        jsonArray = variableUtil.armarQJsonArrayTelemetria(&datos);
+    }else{
+        jsonArray.append(datos);
+    }
+    encolarYProcesar(jsonArray,urlCompleta,t,datos);
+}
+void hilo::encolarSiguienteExcel(int t, const QString &url){
+    QJsonObject obj = mp.peekDatosExcel();
+    if(obj.isEmpty()){
+        return;
+    }
+    if(idBateria >0 && idBateria != obj.value("idBateria").toInt()){
+        obj["idBateria"] = idBateria;
+    }
+    QJsonArray aEnviar;
+    if(t==0){
+        aEnviar = variableUtil.armarQJsonArrayTelemetria(&obj);
+    }else{
+        aEnviar.append(obj);
+    }
+    encolarYProcesar(aEnviar,url,t,QJsonObject());
+}
+void hilo::encolarYProcesar(const QJsonArray &jsonArray, const QString &url, int t, const QJsonObject &datos){
+    colaEnvios.enqueue({jsonArray,url,t,datos});
+
+    if(enviandoAhora){
+        return;
+    }
+    enviandoAhora = true;
+    while(!colaEnvios.isEmpty()){
+        PaqueteCola actual = colaEnvios.dequeue();
+        bool veniaDeExcel = actual.datoCrudo.isEmpty();
+
+        int respuesta = variableUtil.postHttp(actual.jsonArray,actual.url,actual.tipo);
+
+        bool envioOk = (respuesta!=-1);
+        if(envioOk){
+            if(actual.tipo == 0){
+                validacionDeId(&respuesta,&idBateria);
+            }
+            if(veniaDeExcel){
+                mp.eliminarPrimeraLineaExcel(actual.tipo);
+
+                QJsonObject siguiente = mp.peekDatoExcel(actual.tipo);
+                if(!siguiente.isEmpty()){
+                    if(idBateria>0){
+                        siguiente["idBateria"]=idBateria;
+                    }
+                    QJsonArray arrSig;
+                    if(actual.tipo == 0){
+                        arrSig = variableUtil.armarQJsonArrayTelemetria(&siguiente);
+                    }else{
+                        arrSig.append(siguiente);
+                    }
+                    colaEnvios.prepend({arrSig,actual.url,actual.tipo,QJsonObject()});
                 }
             }
-            //Luego voy a enviar el dato leído actual
-            //Solo me importa la respuesta de la petición de telemetria, las otras deben carga los datos al mismo vehículo.
-            //Si no hago esto podría ingresar distintos vehículos y generar inconsistencias.
-            qDebug()<<"Se guardo la entrada que llego en el momento";
-            //Se ingresaron correctamente los datos.
+        }else{
+            if(veniaDeExcel){
+                qDebug()<<"Servidor no responde al vaciar Excel tipo "<<actual.tipo;
+            }else if(idBateria>0){
+                mp.guardarDatoExcel(&actual.datoCrudo,actual.tipo);
+                qDebug()<<"Fallo POST en vivo, guardando en Excel tipo"<<actual.tipo;
+            }
         }
-        qDebug()<<"Se estan procesando tramas que llegan";
-        //Surgio un error al enviar la petición HTTP, es decir no se enviaron los datos al servidor.
-        //En este caso también tendría que guardar los datos, y luego intentar volver a enviarlos.
-        //solo quiero que intente enviar información si tiene internet
-        if((!servidorAlive || !hayInternet) && idBateria >0){
-            //Bien aca lo que yo tengo que hacer es escribir los datos en el excel.
-            mp.guardarDatoExcel(&datos,t);
-            qDebug()<<"Se guardaron datos de telemetria en el Excel";
-        }
-        //Los datos son vacios.
-    }else{
-        qDebug()<<"Recibi dato nulos, comunicación Telemetria";
     }
+    enviandoAhora=false
 }

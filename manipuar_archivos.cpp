@@ -235,3 +235,54 @@ void Manipular_Archivos::determinarPath(int t, QString *path){
         }
     }
 }
+QJsonObject Manipular_Archivos::peekDatosExcel(int t){
+    QMutexLocker locker(&m_mutexArchivo);
+    QJsonObject leido;
+    QString path;
+    determinarPath(t,&path);
+    QFile archivo(path);
+    if(!archivo.open(QIODevice::ReadOnly | QIODevice::Text)){
+        return leido;
+    }
+    QTextStream entrada(&archivo);
+    if(!entrada.atEnd()){
+        entrada.readLine();
+    }
+    if(!entrada.atEnd()){
+        QString primeraLinea = entrada.readLine();
+        if(!primeraLinea.trimmed().isEmpty()){
+            this->deStringAQJSonbject(&leido,primeraLinea,t);
+        }
+    }
+    archivo.close();
+    return leido;
+}
+bool Manipular_Archivos::eliminarPrimeraLineaExcel(int t){
+    QMutexLocker locker(&m_mutexArchivo);
+    QString path;
+    determinarPath(t,&path);
+
+    QFile archivo(path);
+    if(!archivo.open(QIODevice::ReadOnly | QIODevice::Text)){
+        return false;
+    }
+    QTextStream entrada(&archivo);
+    if(!entrada.atEnd()){
+        entrada.readLine();
+    }
+    if(!entrada.atEnd()){
+        entrada.readLine();
+    }
+    QString restoDelArchivo = entrada.readAll();
+    archivo.close();
+    if(!archivo.open(QIODevice::WriteOnly | QIODevice::Text)){
+        return false;
+    }
+    QTextStream salida(&archivo);
+    QStringList cabeceras;
+    determinarCabeceras(&cabeceras,t);
+    escribirCabeceras(&salida,cabeceras);
+    salida<<restoDelArchivo;
+    archivo.close();
+    return true;
+}

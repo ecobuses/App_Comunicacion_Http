@@ -10,47 +10,39 @@ int util::postHttp(QJsonArray &json,QString url,int t){
     // the HTTP request
     QUrl urlq(url);
     QNetworkRequest req(urlq);
-    QNetworkReply *reply;
-    QObject::connect(&mgr, SIGNAL(finished(QNetworkReply*)), &eventLoop, SLOT(quit()));
-
-    switch(t){
-    case 0:{
-            req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-            reply = mgr.post(req,QJsonDocument(json).toJson());
-            break;
-        }
-    default:{
-            QJsonObject obj = json.at(0).toObject();
-            qDebug()<<"Que tiene gps"<<obj["latitud"];
-            req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-            reply = mgr.post(req,QJsonDocument(obj).toJson());
-            break;
-        }
+    req.setHeader(QNetworkRequest::ContentTypeHeader,"application/json");
+    QByteArray payload;
+    if(t==0){
+        payload = QJsonDocument(json).toJson(QJsonDocument::Compact);
+    }else{
+        QJsonObject obj = json.at(0).toObject();
+        payload = QJsonDocument(obj).toJson(QJsonDocument::Compact);
     }
+    QNetworkReply *reply = m_mgr.post(req,payload);
+    QObject::connect(reply,&QNetworkReply::finished,&eventLoop,&QEventLoop::quit);
 
-    QTimer *timer = new QTimer();
+    QTimer *timer = new QTimer(reply);
     timer->setSingleShot(true);
     QObject::connect(timer, &QTimer::timeout, reply, [reply]() {
-        qDebug()<<"Aborto";
-        reply->abort();
+        if(reply->isRunning()){
+            qDebug()<<"Aborto";
+            reply->abort();
+        }
     });
-    timer->start(1000);
+    timer->start(3000);
     eventLoop.exec(); // blocks stack until "finished()" has been called
+    int resultado = -1;
     if (reply->error() == QNetworkReply::NoError) {
         //success
-        int v = reply->readAll().toInt();
-        qDebug() << "Success" <<v;
-        delete reply;
-        delete timer;
-        return v;
+        resultado = reply->readAll().toInt();
+        qDebug() << "Se completo con exito el POST HTTP" <<resultado;
     }
     else {
         //failure
-        qDebug() << "Failure" <<reply->errorString();
-        delete reply;
-        delete timer;
-        return -1;
+        qDebug() << "Fallo  el POST HTTP" <<reply->errorString();
     }
+    reply->deleteLater();
+    return resultado;
 }
 
 // Utiliza la librería QNetworkInformation que viene a partir de QT.6 para determinar si hay conexión.
